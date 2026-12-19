@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Fortaleza</title>
+<link rel="icon" href="data:,">
+<style nonce="__CSP_NONCE__">
+/*
+  Fortaleza Digital — interface
+  Cores: noite (fundo), pedra (superfícies), muralha (linhas), pergaminho (texto),
+  névoa (texto secundário). A iridescência aparece só no selo do portão e no elo
+  do bloco mais recente da cadeia.
+  Tipos: serifa = voz da IA; sem serifa = você e a interface; mono = saída do agente.
+  Sem fontes externas: nada sai do servidor além desta página.
+*/
+:root {
+  --noite: #0d1321;
+  --pedra: #161f31;
+  --pedra-clara: #1e2a41;
+  --muralha: #2a3651;
+  --pergaminho: #ece6d8;
+  --nevoa: #9aa4ba;
+  --gelo: #7fe7f2;
+  --violeta: #a99bff;
+  --rosa: #f4a6d7;
+  --ouro: #ffd58a;
+  --erro: #ff9c8f;
+  --ok: #8fe3b0;
+  --iris: conic-gradient(from 200deg, var(--gelo), var(--violeta), var(--rosa), var(--ouro), var(--gelo));
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --raio: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--noite);
+  color: var(--pergaminho);
+  font: 16px/1.5 var(--sans);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 2px solid var(--gelo); outline-offset: 3px; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+
+.botao-principal {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--raio);
+  background: var(--pergaminho);
+  color: var(--noite);
+  font-weight: 600;
+}
+.botao-principal:hover:not(:disabled) { background: #fff8ea; }
+.botao-fantasma {
+  min-height: 40px;
+  padding: 0 .9rem;
+  border: 1px solid var(--muralha);
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--nevoa);
+}
+.botao-fantasma:hover { color: var(--pergaminho); border-color: var(--nevoa); }
+
+/* ---------- Portão ---------- */
+.portao {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem calc(2rem + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.selo {
+  width: 120px;
+  height: 120px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--iris);
+  margin-bottom: 1.75rem;
+}
+.selo-miolo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--noite);
+  display: grid;
+  place-items: center;
+}
+.selo svg { width: 44px; height: 44px; fill: var(--pergaminho); }
+.selo.conferindo { animation: girar 2.4s linear infinite; }
+.selo.conferindo .selo-miolo { animation: girar 2.4s linear infinite reverse; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.marca {
+  margin: 0;
+  font: 400 2.75rem/1.1 var(--serif);
+  letter-spacing: .01em;
+}
+.subtitulo { margin: .5rem 0 1.75rem; color: var(--nevoa); }
+.form-pin { width: min(100%, 320px); display: grid; gap: .75rem; }
+.form-pin input {
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid var(--muralha);
+  border-radius: var(--raio);
+  background: var(--pedra);
+  text-align: center;
+  font-size: 1.125rem;
+  letter-spacing: .2em;
+}
+.form-pin input:focus { border-color: var(--nevoa); outline: none; }
+.form-pin input:focus-visible { outline: 2px solid var(--gelo); outline-offset: 3px; }
+.erro { min-height: 1.5em; margin: 0; color: var(--erro); font-size: .9375rem; }
+.rodape-portao { margin: 2rem 0 0; max-width: 30ch; color: var(--nevoa); font-size: .875rem; }
+
+/* ---------- Console ---------- */
+.console {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .75rem max(1rem, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--muralha);
+}
+.marca-pequena { margin: 0; font: 400 1.375rem/1 var(--serif); }
+.estado {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 auto 0 0;
+  color: var(--nevoa);
+  font-size: .875rem;
+}
+.ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--nevoa); flex: none; }
+.estado[data-ok="sim"] .ponto { background: var(--ok); }
+.estado[data-ok="nao"] .ponto { background: var(--erro); }
+
+.rolagem { overflow-y: auto; overscroll-behavior: contain; }
+.cadeia {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem 2.25rem;
+  position: relative;
+}
+.cadeia::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  top: 1.5rem;
+  bottom: 2rem;
+  border-left: 1px solid var(--muralha);
+}
+.vazio { margin: 0; color: var(--nevoa); max-width: 52ch; }
+
+.bloco { position: relative; padding: 0 0 1.75rem; }
+.bloco::before {
+  content: "";
+  position: absolute;
+  left: -1.3rem;
+  top: .45rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muralha);
+  box-shadow: 0 0 0 3px var(--noite);
+}
+.bloco:last-child::before { background: var(--iris); }
+.bloco-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem .9rem;
+  margin-bottom: .35rem;
+  color: var(--nevoa);
+  font-size: .8125rem;
+}
+.altura { color: var(--pergaminho); font-variant-numeric: tabular-nums; }
+.bloco-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bloco-voce .bloco-texto { color: var(--pergaminho); }
+.bloco-ia .bloco-texto { font: 1.0625rem/1.7 var(--serif); max-width: 68ch; }
+.bloco-agente .bloco-texto {
+  font: .875rem/1.55 var(--mono);
+  padding: .75rem .9rem;
+  background: var(--pedra);
+  border: 1px solid var(--muralha);
+  border-radius: var(--raio);
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.bloco-erro .bloco-texto { color: var(--erro); }
+.copiar {
+  margin-left: auto;
+  padding: .15rem .5rem;
+  border: 1px solid var(--muralha);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nevoa);
+  font-size: .8125rem;
+}
+.copiar:hover { color: var(--pergaminho); }
+
+/* ---------- Compositor ---------- */
+.compositor {
+  border-top: 1px solid var(--muralha);
+  background: var(--pedra);
+  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+}
+.compositor-miolo { width: min(100%, 760px); margin: 0 auto; display: grid; gap: .6rem; }
+.controles { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.modos {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--muralha);
+  border-radius: var(--raio);
+  background: var(--noite);
+}
+.modos input { position: absolute; opacity: 0; pointer-events: none; }
+.modos label {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 .85rem;
+  border-radius: 7px;
+  color: var(--nevoa);
+  cursor: pointer;
+  font-size: .9375rem;
+}
+.modos input:checked + label { background: var(--pedra-clara); color: var(--pergaminho); }
+.modos input:focus-visible + label { outline: 2px solid var(--gelo); outline-offset: 2px; }
+.modos input:disabled + label { opacity: .45; cursor: not-allowed; }
+.modelo { display: inline-flex; align-items: center; gap: .5rem; color: var(--nevoa); font-size: .9375rem; }
+.modelo select {
+  min-height: 38px;
+  max-width: 62vw;
+  padding: 0 .6rem;
+  border: 1px solid var(--muralha);
+  border-radius: var(--raio);
+  background: var(--noite);
+}
+.aviso { margin: 0; color: var(--ouro); font-size: .875rem; }
+.compositor textarea {
+  width: 100%;
+  min-height: 84px;
+  max-height: 40vh;
+  resize: vertical;
+  padding: .7rem .85rem;
+  border: 1px solid var(--muralha);
+  border-radius: var(--raio);
+  background: var(--noite);
+  line-height: 1.5;
+}
+.compositor textarea:focus { border-color: var(--nevoa); outline: none; }
+.compositor textarea:focus-visible { outline: 2px solid var(--gelo); outline-offset: 2px; }
+.linha-envio { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.lembrar { display: inline-flex; align-items: center; gap: .45rem; color: var(--nevoa); font-size: .9375rem; }
+.lembrar input { width: 18px; height: 18px; accent-color: var(--violeta); }
+.linha-envio .botao-principal { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 520px) {
+  .marca { font-size: 2.25rem; }
+  .cadeia { padding-left: 2rem; }
+  .cadeia::before { left: 1rem; }
+  .bloco::before { left: -1.25rem; }
+  .compositor { padding-top: .6rem; }
+  .compositor-miolo { gap: .45rem; }
+  .compositor textarea { min-height: 60px; }
+  .modos label { padding: 0 .7rem; }
+  .modelo select { max-width: 48vw; }
+  .lembrar { font-size: .875rem; }
+  .linha-envio { flex-wrap: nowrap; }
+  .linha-envio .botao-principal { margin-left: auto; }
+  .dica { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selo.conferindo, .selo.conferindo .selo-miolo { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<main id="portao" class="portao" aria-labelledby="titulo-portao">
+  <div id="selo" class="selo" aria-hidden="true">
+    <div class="selo-miolo">
+      <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3a5 5 0 0 0-2.2 9.5L8.5 20a1 1 0 0 0 1 1.2h5a1 1 0 0 0 1-1.2l-1.3-7.5A5 5 0 0 0 12 3z"/></svg>
+    </div>
+  </div>
+  <h1 id="titulo-portao" class="marca">Fortaleza</h1>
+  <p class="subtitulo">Digite o PIN para entrar.</p>
+  <form id="form-pin" class="form-pin" autocomplete="off" novalidate>
+    <label for="pin" class="sr-only">PIN</label>
+    <input id="pin" name="pin" type="password" autocomplete="off" spellcheck="false" maxlength="256" required>
+    <button id="destrancar" type="submit" class="botao-principal">Destrancar</button>
+    <p id="erro-pin" class="erro" role="alert"></p>
+  </form>
+  <p class="rodape-portao">O PIN fica só na memória desta aba. Fechou a aba, trancou.</p>
+</main>
+
+<div id="console" class="console" hidden>
+  <header class="topo">
+    <h1 class="marca-pequena">Fortaleza</h1>
+    <p id="estado" class="estado" role="status"><span class="ponto"></span><span id="estado-texto">Conferindo o Ollama</span></p>
+    <button id="trancar" class="botao-fantasma" type="button">Trancar</button>
+  </header>
+
+  <div id="rolagem" class="rolagem">
+    <section id="cadeia" class="cadeia" aria-live="polite" aria-label="Conversa">
+      <p id="vazio" class="vazio">Nenhum bloco ainda. Escreva abaixo. No modo Agente, o Hermes pode executar comandos na VPS.</p>
+    </section>
+  </div>
+
+  <form id="form-pergunta" class="compositor">
+    <div class="compositor-miolo">
+      <div class="controles">
+        <fieldset class="modos">
+          <legend class="sr-only">Modo</legend>
+          <input type="radio" name="modo" id="modo-chat" value="chat" checked>
+          <label for="modo-chat">Chat rápido</label>
+          <input type="radio" name="modo" id="modo-agente" value="agent">
+          <label for="modo-agente">Agente</label>
+        </fieldset>
+        <label class="modelo" for="modelo">Modelo <select id="modelo"></select></label>
+      </div>
+      <p id="aviso" class="aviso" hidden></p>
+      <label for="pergunta" class="sr-only">Sua mensagem</label>
+      <textarea id="pergunta" rows="3" maxlength="8000" placeholder="Escreva para a sua IA. Ctrl+Enter envia."></textarea>
+      <div class="linha-envio">
+        <label class="lembrar"><input type="checkbox" id="lembrar"> Lembrar a conversa <span class="dica">(deixa mais lento)</span></label>
+        <button id="enviar" type="submit" class="botao-principal">Enviar</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script nonce="__CSP_NONCE__">
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const INATIVIDADE_MS = 15 * 60 * 1000;
+  const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const estado = {
+    pin: null,
+    altura: 0,
+    historico: [],
+    ocupado: false,
+    agenteLigado: false,
+    cronometro: null,
+    inatividade: null,
+  };
+
+  async function chamar(caminho, corpo) {
+    const resposta = await fetch(caminho, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Pin": estado.pin || "" },
+      body: JSON.stringify(corpo || {}),
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
+    let dados = {};
+    try { dados = await resposta.json(); } catch (_) { dados = {}; }
+    return { resposta, dados };
+  }
+
+  function mensagemDeErro(resposta, dados) {
+    if (dados && typeof dados.detail === "string") return dados.detail;
+    return `O portal respondeu com erro ${resposta.status}.`;
+  }
+
+  /* ---------- Portão ---------- */
+
+  $("form-pin").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const pin = $("pin").value;
+    if (!pin) { $("erro-pin").textContent = "Digite o PIN."; return; }
+    $("erro-pin").textContent = "";
+    $("selo").classList.add("conferindo");
+    $("destrancar").disabled = true;
+    estado.pin = pin;
+    try {
+      const { resposta, dados } = await chamar("/unlock");
+      if (resposta.ok) {
+        $("pin").value = "";
+        abrirConsole(dados);
+      } else {
+        estado.pin = null;
+        $("erro-pin").textContent = mensagemDeErro(resposta, dados);
+        $("pin").select();
+      }
+    } catch (_) {
+      estado.pin = null;
+      $("erro-pin").textContent = "Sem conexão com o portal. Confira se o Tor ou o túnel está ativo.";
+    } finally {
+      $("selo").classList.remove("conferindo");
+      $("destrancar").disabled = false;
+    }
+  });
+
+  function abrirConsole(status) {
+    const select = $("modelo");
+    select.replaceChildren();
+    const instalados = new Set(status.installed || []);
+    for (const nome of status.models || []) {
+      const opcao = document.createElement("option");
+      opcao.value = nome;
+      opcao.textContent = instalados.has(nome) || !status.ollama ? nome : `${nome} (não instalado)`;
+      select.append(opcao);
+    }
+    if (status.max_prompt_chars) $("pergunta").maxLength = status.max_prompt_chars;
+
+    estado.agenteLigado = Boolean(status.agent_enabled);
+    $("modo-agente").disabled = !estado.agenteLigado;
+    if (!estado.agenteLigado) $("modo-chat").checked = true;
+    atualizarAviso();
+
+    const caixa = $("estado");
+    caixa.dataset.ok = status.ollama ? "sim" : "nao";
+    $("estado-texto").textContent = status.ollama ? "Ollama no ar" : "Ollama fora do ar";
+
+    $("portao").hidden = true;
+    $("console").hidden = false;
+    $("pergunta").focus();
+    reiniciarInatividade();
+  }
+
+  function trancar(motivo) {
+    estado.pin = null;
+    estado.historico = [];
+    estado.altura = 0;
+    pararCronometro();
+    clearTimeout(estado.inatividade);
+    for (const bloco of $("cadeia").querySelectorAll(".bloco")) bloco.remove();
+    $("vazio").hidden = false;
+    $("pergunta").value = "";
+    $("console").hidden = true;
+    $("portao").hidden = false;
+    $("erro-pin").textContent = motivo || "";
+    $("pin").focus();
+  }
+
+  $("trancar").addEventListener("click", () => trancar(""));
+
+  function reiniciarInatividade() {
+    clearTimeout(estado.inatividade);
+    estado.inatividade = setTimeout(() => {
+      if (!estado.ocupado) trancar("Trancado depois de 15 minutos sem uso.");
+      else reiniciarInatividade();
+    }, INATIVIDADE_MS);
+  }
+  for (const tipo of ["keydown", "pointerdown"]) {
+    document.addEventListener(tipo, () => { if (estado.pin) reiniciarInatividade(); }, { passive: true });
+  }
+
+  /* ---------- Modo e aviso ---------- */
+
+  function modoAtual() {
+    return document.querySelector('input[name="modo"]:checked').value;
+  }
+
+  function atualizarAviso() {
+    const aviso = $("aviso");
+    if (!estado.agenteLigado) {
+      aviso.textContent = "Modo Agente desligado no servidor (FORTALEZA_AGENT_ENABLED=0).";
+      aviso.hidden = false;
+    } else if (modoAtual() === "agent") {
+      aviso.textContent = "Agente: o Hermes pode rodar comandos na VPS. Leia a resposta antes de pedir de novo.";
+      aviso.hidden = false;
+    } else {
+      aviso.hidden = true;
+    }
+    $("lembrar").disabled = modoAtual() === "agent";
+  }
+  for (const radio of document.querySelectorAll('input[name="modo"]')) {
+    radio.addEventListener("change", atualizarAviso);
+  }
+
+  /* ---------- Cadeia de blocos ---------- */
+
+  function horaAgora() {
+    return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function formatarSegundos(segundos) {
+    return `${Number(segundos).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s`;
+  }
+
+  async function copiar(texto, botao) {
+    try {
+      await navigator.clipboard.writeText(texto);
+    } catch (_) {
+      const area = document.createElement("textarea");
+      area.value = texto;
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    botao.textContent = "Copiado";
+    setTimeout(() => { botao.textContent = "Copiar"; }, 1500);
+  }
+
+  function adicionarBloco({ tipo, texto, modelo, segundos }) {
+    $("vazio").hidden = true;
+    estado.altura += 1;
+
+    const bloco = document.createElement("article");
+    bloco.className = `bloco bloco-${tipo}`;
+
+    const meta = document.createElement("header");
+    meta.className = "bloco-meta";
+    const altura = document.createElement("span");
+    altura.className = "altura";
+    altura.textContent = `#${estado.altura}`;
+    meta.append(altura);
+
+    const quem = document.createElement("span");
+    quem.textContent = { voce: "Você", ia: modelo, agente: `Hermes com ${modelo}`, erro: "Erro" }[tipo] || "";
+    meta.append(quem);
+
+    if (typeof segundos === "number") {
+      const tempo = document.createElement("span");
+      tempo.textContent = formatarSegundos(segundos);
+      meta.append(tempo);
+    }
+    const hora = document.createElement("time");
+    hora.textContent = horaAgora();
+    meta.append(hora);
+
+    if (tipo === "ia" || tipo === "agente") {
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "copiar";
+      botao.textContent = "Copiar";
+      botao.addEventListener("click", () => copiar(texto, botao));
+      meta.append(botao);
+    }
+
+    const corpo = document.createElement("p");
+    corpo.className = "bloco-texto";
+    corpo.textContent = texto;
+    if (tipo === "agente") corpo.tabIndex = 0;
+
+    bloco.append(meta, corpo);
+    $("cadeia").append(bloco);
+    bloco.scrollIntoView({ block: "end", behavior: reduzirMovimento ? "auto" : "smooth" });
+  }
+
+  /* ---------- Cronômetro ---------- */
+
+  function iniciarCronometro() {
+    const inicio = performance.now();
+    const tique = () => {
+      $("enviar").textContent = `Aguardando ${Math.floor((performance.now() - inicio) / 1000)} s`;
+    };
+    tique();
+    estado.cronometro = setInterval(tique, 1000);
+  }
+
+  function pararCronometro() {
+    clearInterval(estado.cronometro);
+    estado.cronometro = null;
+  }
+
+  function ocupar(sim) {
+    estado.ocupado = sim;
+    $("enviar").disabled = sim;
+    if (!sim) $("enviar").textContent = "Enviar";
+  }
+
+  /* ---------- Envio ---------- */
+
+  $("pergunta").addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" && (evento.ctrlKey || evento.metaKey)) {
+      evento.preventDefault();
+      $("form-pergunta").requestSubmit();
+    }
+  });
+
+  $("form-pergunta").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (estado.ocupado || !estado.pin) return;
+    const texto = $("pergunta").value.trim();
+    if (!texto) { $("pergunta").focus(); return; }
+
+    const modo = modoAtual();
+    const modelo = $("modelo").value;
+    const corpo = { mode: modo, model: modelo, prompt: texto };
+    if (modo === "chat" && $("lembrar").checked) corpo.history = estado.historico.slice(-8);
+
+    adicionarBloco({ tipo: "voce", texto });
+    $("pergunta").value = "";
+    ocupar(true);
+    iniciarCronometro();
+    try {
+      const { resposta, dados } = await chamar("/ask", corpo);
+      if (resposta.ok) {
+        adicionarBloco({
+          tipo: modo === "agent" ? "agente" : "ia",
+          texto: dados.answer,
+          modelo: dados.model,
+          segundos: dados.seconds,
+        });
+        if (modo === "chat") {
+          estado.historico.push({ role: "user", content: texto }, { role: "assistant", content: dados.answer });
+        }
+      } else if (resposta.status === 401) {
+        trancar("O PIN deixou de valer. Digite de novo.");
+      } else {
+        adicionarBloco({ tipo: "erro", texto: mensagemDeErro(resposta, dados) });
+      }
+    } catch (_) {
+      adicionarBloco({
+        tipo: "erro",
+        texto: modo === "agent"
+          ? "A conexão caiu antes da resposta. O comando pode ter rodado mesmo assim: confira antes de repetir."
+          : "A conexão caiu antes da resposta. Confira o Tor ou o túnel e tente de novo.",
+      });
+    } finally {
+      pararCronometro();
+      ocupar(false);
+    }
+  });
+})();
+</script>
+</body>
+</html>

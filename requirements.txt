@@ -1,0 +1,8 @@
+# Portal da Fortaleza Digital — dependências de produção.
+# Faixas (não versões fixas) de propósito: o pip escolhe a versão mais nova que
+# funciona com o Python da VPS (3.10 no Ubuntu 22.04, 3.12 no 24.04).
+# Versões testadas em 19/12/2026: fastapi 0.168.3, uvicorn 0.58.0, httpx 0.29.0, pydantic 2.14.4.
+fastapi>=0.110,<1.0
+uvicorn>=0.29,<1.0
+httpx>=0.27,<1.0
+pydantic>=2.5,<3.0
