@@ -94,3 +94,29 @@ Decisão nova entra no fim, com data. Decisão revista ganha uma linha "Revista 
 - **Decisão:** no celular, usar `autossh` com túnel para o portal (`127.0.0.1:8080`). O onion com chave
   fica para computadores. A chave do onion gerada no celular serve para um PC.
 - **Preço:** o Termux precisa ficar aberto (wakelock ligado) enquanto se usa o portal.
+
+## D13. Avaliação estratégica com dados (19/12/2026): o que manter, o que rebaixar
+- **Pergunta:** vale continuar do jeito que estamos? Confronto com fontes de dez/2026 (lista no fim).
+- **Manter:** acesso sem porta aberta (WireGuard/Tor/SSH), commits assinados, Hermes sem sudo e com modo Agente
+  desligado. Bate com o que se sabe do Satoshi: pseudônimo, Tor, pouca confiança em terceiros, e passar o
+  repositório adiante sem ficar como ponto único de falha.
+- **Rebaixar:** o modelo da VPS como escritor principal dos roteiros. Gemini 2.5 Flash-Lite custa US$ 0,10/0,40
+  por milhão de tokens (entrada/saída): um roteiro de ~12 mil tokens de entrada e ~4 mil de saída sai por
+  ~US$ 0,003 (estimativa nossa). Modelo pequeno em CPU é lento e erra JSON com mais frequência. O modelo da VPS
+  fica como reserva e para o que é privado. **Portão (gate):** só ligar a VPN se `teste_fumaca_llm.py` provar
+  JSON válido em tempo aceitável.
+- **Risco nº 1 (negócio, não técnico):** o YouTube só monetiza o que não for genérico/repetitivo e proíbe
+  monetizar "IA se passando por especialista em finanças". Na CVM, analisar ativos publicamente pode exigir
+  registro (Res. CVM 20) e o aviso "não é recomendação" não basta. Ação: auditar o Reels Studio contra isso.
+- **Risco de infraestrutura:** a Oracle cortou o Always Free A1 de 4 CPU/24 GB para 2 CPU/12 GB em 15/06/2026 e
+  recria só dentro do novo limite. A VPS atual (~24 GB) pode ser exceção temporária. Plano: tudo reproduzível
+  por script, com backup fora dela.
+- **Hermes:** muito usado (centenas de milhares de estrelas) e com CVEs de injeção em 2026; a própria política
+  de segurança deles deixa prompt injection fora de escopo. Isolamento do terminal (contêiner) passa a ser pendência.
+- **Busca na internet:** primeiro APIs de dados exatos; busca aberta depois (SearXNG local, com Brave/Tavily
+  gratuitos de reserva).
+- **Fontes principais:** tubefilter e techrepublic (política do YouTube, jul/2026); support.google.com/youtube/answer/14328491;
+  infoq (corte da Oracle) e docs.oracle.com (ociosidade: CPU, rede e memória abaixo de 20% por 7 dias);
+  ai.google.dev (preços); neuraltrust e CSA (Hermes); forum.torproject.org e en.bitcoin.it (Satoshi);
+  anbima.com.br (regras para quem analisa ativos).
+
