@@ -1,8 +1,9 @@
 # Fortaleza Digital
 
 Portal web privado para conversar com a sua IA local (Ollama) e, se você quiser, mandar o
-Hermes Agent trabalhar na VPS. Tudo escuta só em `127.0.0.1`; o acesso de fora chega pelo
-Tor (com chave por aparelho) ou por túnel SSH dentro de uma VPN.
+Hermes Agent trabalhar na VPS. O portal escuta só em `127.0.0.1`; o acesso de fora chega pelo
+Tor (com chave por aparelho) ou por túnel SSH. Os modelos também ficam disponíveis como API para
+os seus apps, mas só pela VPN (WireGuard), com um token por app (veja "Portão de API").
 
 ```
  Seu aparelho                        VPS (nada exposto além do SSH)
@@ -13,6 +14,9 @@ Tor (com chave por aparelho) ou por túnel SSH dentro de uma VPN.
                                            └──▶ hermes chat              (Agente, desligado
                                                                           por padrão, sem sudo)
  GitHub ──(merge aprovado e assinado)──▶ scripts/verificar_e_atualizar.sh ──▶ Hermes executa planos
+
+ Actions/apps ──WireGuard UDP 443──▶ 10.8.0.1:11435 Portão de API (gateway.py, token por app)
+                                            └──▶ Ollama 127.0.0.1:11434
 ```
 
 Leia antes: [`docs/PRINCIPIOS.md`](docs/PRINCIPIOS.md) (por que é assim),
@@ -52,10 +56,15 @@ O roteiro completo, com quem faz o quê, está em
    scripts/onion_adicionar_cliente.sh celular 'descriptor:x25519:CHAVE_PUBLICA'
    ```
 
-5. **Abra no Tor Browser** o endereço que o setup mostrou (`http://....onion`).
-   No computador, o Tor Browser pede a chave privada na primeira visita. No Android, se o
-   Tor Browser não pedir, cadastre a chave no Orbot (autenticação de cliente de serviço onion v3).
-   Depois, digite o PIN.
+5. **Abra no Tor Browser do computador** o endereço que o setup mostrou (`http://....onion`).
+   Ele pede a chave privada na primeira visita; depois, digite o PIN.
+   **No celular Android, o Tor Browser não tem a tela da chave** (limitação conhecida do Tor
+   Project, issue 31672): o onion não abre. Use o túnel SSH:
+   ```bash
+   autossh -M 0 -N -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes \
+     -L 8080:127.0.0.1:8080 -i ~/.ssh/SUA_CHAVE.key ubuntu@IP_DA_VPS
+   ```
+   (no Termux: `pkg install autossh`) e abra `http://127.0.0.1:8080` no Chrome do celular.
 
 ## Uso do dia a dia
 
@@ -90,15 +99,35 @@ A imagem Ubuntu da Oracle costuma trazer regras próprias de iptables; confira s
 bloqueiam a porta. O portal continua só em `127.0.0.1`. Pela VPN, use túnel SSH:
 `ssh -L 8080:127.0.0.1:8080 ubuntu@10.8.0.1` e abra `http://127.0.0.1:8080`.
 
+## Portão de API dos modelos (só pela VPN)
+
+`gateway.py` expõe `GET /v1/models` e `POST /v1/chat/completions` (formato OpenAI) para os apps do Robert.
+Plano completo, com quem faz o quê: [`planos/2026-12-20-portao-de-api.md`](planos/2026-12-20-portao-de-api.md).
+
+- Escuta **só** no IP da VPN (`10.8.0.1:11435`). `0.0.0.0` e endereços públicos são recusados no código.
+- **Um token por app** (`python gateway.py gen-token NOME`; só o hash SHA-256 fica no `.env`). Revogar: `revoke-token`.
+- Só duas rotas, só os modelos de `FORTALEZA_MODELS`, sem `tools`, `keep_alive` nem `options`;
+  corpo e saída limitados; uma pergunta por vez, as outras esperam ou recebem 503.
+- Requisições de navegador (com `Origin`) são recusadas. A auditoria guarda app, modelo e tempo, nunca o texto.
+
+Exemplo, de um aparelho dentro da VPN:
+```bash
+curl http://10.8.0.1:11435/v1/chat/completions -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"fortaleza-agil:latest","messages":[{"role":"user","content":"Oi"}]}'
+```
+Teste de velocidade e de formato com o prompt real do roteirista: `scripts/teste_fumaca_llm.py`.
+
 ## Arquivos
 
 | Arquivo | O que é |
 |---|---|
 | `server.py` | Backend FastAPI (portal, PIN, Ollama, Hermes, auditoria) |
+| `gateway.py` | Portão de API dos modelos, só na VPN, token por app |
 | `index.html` | Interface (HTML/CSS/JS num arquivo só, sem nada externo) |
 | `setup_fortaleza.sh` | Instalação idempotente (portal, Tor, âncora de confiança, VPN opcional) |
 | `.env.example` | Modelo de configuração (o `.env` real nunca vai para o Git) |
-| `scripts/` | Verificação de assinaturas, checagem de planos, chaves do Tor, VPN |
+| `scripts/` | Verificação de assinaturas, checagem de planos, chaves (Tor e WireGuard), VPN, teste de fumaça do modelo |
 | `planos/`, `relatorios/` | Protocolo Claude ↔ Hermes |
 | `docs/` | Princípios, decisões, jornada |
 | `tests/` | Testes automáticos |

@@ -71,3 +71,26 @@ Decisão nova entra no fim, com data. Decisão revista ganha uma linha "Revista 
 - **Contexto:** o repositório `fortaleza-digital` é público.
 - **Decisão:** `.env`, logs e relatórios ficam no `.gitignore`; a jornada registra só o lado técnico.
 - **Preço:** decisões de negócio e números pessoais ficam fora daqui (num lugar privado).
+
+## D11. Modelos como API pela VPN (WireGuard), não por fila nem por runner — 20/12/2026
+- **Contexto:** o Reels Studio já escreve roteiros no GitHub Actions com uma "IA própria" (uma única
+  chamada `LLM_BASE_URL`, no formato OpenAI). O guia dele manda abrir as portas 80 e 443 para o mundo,
+  o que quebra a regra "nada exposto". O Robert também quer o `e2b` como API para qualquer app dele.
+- **Alternativas pesquisadas:** (a) runner self-hosted do GitHub na VPS: descartado, a recomendação geral
+  é nunca usá-lo em repositório público (OWASP e a documentação do GitHub); (b) fila em repositório
+  privado, com a VPS buscando os pedidos: não abre porta, mas exige código novo nos dois lados e as
+  respostas são assíncronas; (c) WireGuard do runner até a VPS: o GitHub documenta e suporta esse padrão
+  nos runners hospedados, e o roteirista continua com a mesma chamada.
+- **Decisão:** WireGuard (UDP 443, que não responde a quem não tem a chave) + `gateway.py`, que escuta só
+  no IP da VPN, com token por app, rotas e modelos fixos, limites e fila de uma pergunta por vez.
+  A fila privada fica como plano B se a porta UDP 443 incomodar.
+- **Preço:** uma porta UDP aberta na Oracle; uma chave privada da VPN guardada como segredo do GitHub
+  (se vazar, remove-se o peer na VPS); apps que não entram na VPN não alcançam os modelos.
+
+## D12. Tor Browser do Android não abre onion com chave; no celular, túnel SSH — 20/12/2026
+- **Contexto:** o onion com autorização de cliente falhou no Tor Browser do Android com "Não foi possível
+  conectar", mesmo com Tor conectado. É uma limitação conhecida: a tela para colar a chave não existe
+  no Android (issue 31672 do Tor Project).
+- **Decisão:** no celular, usar `autossh` com túnel para o portal (`127.0.0.1:8080`). O onion com chave
+  fica para computadores. A chave do onion gerada no celular serve para um PC.
+- **Preço:** o Termux precisa ficar aberto (wakelock ligado) enquanto se usa o portal.

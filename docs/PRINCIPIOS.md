@@ -66,6 +66,11 @@ que não dá para revisar vira superfície de ataque.
 - Pela web, o Hermes roda **sem poder virar root**: o serviço usa `NoNewPrivileges`.
 - Nenhuma porta nova aberta: a VPN fica preparada, mas desligada até decisão do Robert.
 
+**Portão de API (20/12/2026):** é a única coisa nova que escuta fora do `127.0.0.1`, e só no IP da
+VPN. Quatro travas independentes: a porta UDP 443 só responde a quem tem a chave do WireGuard; o firewall
+só deixa a porta 11435 entrar pela interface `wg0`; o programa se recusa a escutar em endereço público;
+e cada app precisa do seu token. Cada trava sozinha já barra o scanner comum.
+
 ## 4. Resposta rápida quando algo dá errado
 
 **O que aconteceu em 2010.** Satoshi publicou a correção em cerca de três horas, e uma

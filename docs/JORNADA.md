@@ -66,10 +66,29 @@ limpo; o setup inteiro em modo simulação; fotos de tela da interface no celula
 
 ---
 
+## 19/12/2026 (noite) e 20/12 — Do portal ao primeiro uso de verdade
+
+- O PR #1 foi aprovado e o setup rodou na VPS: portal em `127.0.0.1:8080`, onion criado, PIN definido
+  (só o hash fica no `.env`), serviço no ar. O setup conferiu a impressão digital da chave do GitHub.
+- A chave do onion foi gerada no Termux (o autoteste da RFC 7748 passou lá) e autorizada na VPS.
+- O Tor Browser do Android não abriu o onion. A pesquisa mostrou o motivo (veja D12). Funcionou pelo
+  túnel SSH, e o `autossh` (atalho `portal`) resolveu as quedas de conexão. O `fortaleza-agil` respondeu em ~2 s.
+- O Robert pediu os modelos como API para qualquer app dele, com prioridade para os vídeos do canal
+  Guru Investidor. Lendo o Reels Studio, vimos que ele já tem roteirista automático e uma "IA própria".
+  Nasceu o portão de API pela VPN (D11), com `gateway.py`, token por app e o `teste_fumaca_llm.py`.
+- Pedido novo: a IA precisa pesquisar dados reais na internet. Desenho: o código busca (APIs de dados e
+  um buscador local), o modelo só lê e resume com fontes. Ficou para o próximo PR.
+
 ## Erros que cometemos (e corrigimos)
 
 - O Claude indicou `hermes config get model`, que não existe. O certo é `hermes config show`.
 - O Claude supôs que o Hermes rodava em Docker; está instalado direto no sistema.
+- O Claude disse que o Tor Browser do Android "pediria a chave". Não pede (D12). A conferência de
+  que isso funciona no Android estava na lista de coisas não testadas, e devia ter sido avisada.
+- O Claude indicou o Bitwarden como cofre sem lembrar que ele guarda os dados num servidor de
+  terceiros, o que o Robert evita. O formato KeePass (arquivo local, sem servidor) combina mais.
+- O Claude propôs uma fila privada para os apps e só depois de ler o Reels Studio percebeu que o
+  WireGuard encaixava melhor (D11). A recomendação mudou, e o motivo está registrado.
 - No primeiro teste do verificador, uma configuração global de git do ambiente de testes
   mascarou o resultado. O teste agora isola a configuração do git.
 
@@ -82,7 +101,12 @@ limpo; o setup inteiro em modo simulação; fotos de tela da interface no celula
    `num_ctx 65536` no Modelfile, e deixar o `fortaleza-agil` só para o Chat rápido do portal.
    Precisa de um plano próprio.
 2. Ligar a autorização de cliente do onion logo depois da instalação (passo 5 do plano).
-3. Decidir se a VPN vale o risco de abrir UDP 443.
+3. Ligar a VPN e o portão de API (plano `2026-12-20-portao-de-api`): decidido pelo WireGuard, falta
+   executar os passos do Robert (Oracle, chaves, segredos do GitHub).
+3b. Medir o `e2b` com o prompt real do roteirista (`teste_fumaca_llm.py`): o prompt tem ~12 mil
+   tokens e não cabe no `fortaleza-agil` (16 mil de contexto). Cabe no `e2b` (32 mil), mas o modelo
+   pequeno pode errar o JSON.
+3c. Pesquisa na internet para a IA (próximo PR).
 4. Testar `hermes chat -q` na versão instalada: confirmar `--model` com provedor `custom`
    e como ele se comporta quando um comando pede aprovação sem ninguém no terminal.
 5. Backup das chaves conforme o Princípio 6.
