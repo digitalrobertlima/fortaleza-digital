@@ -7,11 +7,16 @@ existir no servidor. Só usa a biblioteca padrão do Python.
 
     python3 gerar_chave_onion.py                      # gera o par
     python3 gerar_chave_onion.py --onion ENDERECO     # já monta a linha .auth_private
+    python3 gerar_chave_onion.py --wireguard          # par de chaves WireGuard (base64)
     python3 gerar_chave_onion.py --teste              # confere a matemática (RFC 7748)
 
 Saída:
   - linha PÚBLICA  -> vai para a VPS (scripts/onion_adicionar_cliente.sh)
   - chave PRIVADA  -> fica com você (o Tor Browser pede quando você abre o .onion)
+
+Com --wireguard, a mesma matemática (x25519) gera chaves no formato do WireGuard:
+  - chave PÚBLICA  -> vai para a VPS (scripts/wg_adicionar_peer.sh)
+  - chave PRIVADA  -> fica com você (app WireGuard, ou segredo do GitHub Actions)
 
 Nota: implementação didática em Python puro, sem garantia de tempo constante.
 Serve para gerar a chave uma vez no seu aparelho, não para uso contínuo.
@@ -103,6 +108,13 @@ def main(argv: list) -> int:
 
     private = _clamp(secrets.token_bytes(32))
     public = x25519(private, BASE_POINT)
+    if "--wireguard" in argv:
+        print("Chave PÚBLICA (vai para a VPS; não é segredo):")
+        print(f"  {base64.b64encode(public).decode('ascii')}\n")
+        print("Chave PRIVADA (só sua: cofre de senhas ou segredo do GitHub. NUNCA na VPS, no chat ou no Git):")
+        print(f"  {base64.b64encode(private).decode('ascii')}\n")
+        print("Depois de copiar a privada, limpe a tela do terminal:  clear")
+        return 0
     priv_b32, pub_b32 = b32(private), b32(public)
 
     print("Linha PÚBLICA (mande para a VPS; pode passar pelo chat do Hermes):")

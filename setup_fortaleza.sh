@@ -5,19 +5,22 @@
 # Uso:
 #   ./setup_fortaleza.sh               portal + serviço onion (Tor v3)
 #   ./setup_fortaleza.sh --sem-tor     só o portal
-#   ./setup_fortaleza.sh --wireguard   também prepara a VPN (não liga nem abre porta)
+#   ./setup_fortaleza.sh --wireguard   também prepara a VPN e o portão de API dos modelos
+#                                      (não liga a VPN nem abre porta)
 #   ./setup_fortaleza.sh --simular     mostra o que faria, sem mudar nada
 #
 # Regras que este script segue (ver AGENTS.md):
 #   - nunca mexe na porta 22: só garante que ela continua liberada;
 #   - nunca roda "ufw enable", "ufw disable" ou "ufw reset";
-#   - o portal escuta só em 127.0.0.1;
+#   - o portal escuta só em 127.0.0.1; o portão de API só no IP da VPN (10.8.0.1);
 #   - não cria nem imprime segredos (o PIN você define com "server.py set-pin").
 set -Eeuo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICO="fortaleza-portal"
 UNIT="/etc/systemd/system/${SERVICO}.service"
+GW_SERVICO="fortaleza-gateway"
+GW_UNIT="/etc/systemd/system/${GW_SERVICO}.service"
 HS_DIR="/var/lib/tor/fortaleza"
 TORRC="/etc/tor/torrc"
 MARCA_INICIO="# >>> fortaleza-digital (gerenciado pelo setup_fortaleza.sh) >>>"
@@ -264,10 +267,60 @@ EOF
   if (( simular == 0 )); then
     info "Chave pública do servidor: $(sudo cat /etc/wireguard/server.pub)"
   fi
-  info "Para LIGAR depois, nesta ordem (veja README, seção VPN):"
+
+  # Portão de API dos modelos: escuta só no IP da VPN (10.8.0.1). Fica habilitado,
+  # mas só sobe depois que o wg0 existir e houver pelo menos um token (gateway.py gen-token).
+  gw_tmp="$(novo_temp)"
+  cat > "$gw_tmp" <<EOF
+[Unit]
+Description=Fortaleza Digital - portão de API dos modelos (somente VPN)
+After=network-online.target wg-quick@wg0.service ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=${usuario}
+Group=${grupo}
+WorkingDirectory=${REPO_DIR}
+ExecStart=${REPO_DIR}/.venv/bin/python ${REPO_DIR}/gateway.py
+# Erro de configuração (código 2) não fica em loop; falha ao ligar a porta (VPN ainda desligada) tenta de novo.
+Restart=on-failure
+RestartSec=15
+RestartPreventExitStatus=2
+StartLimitIntervalSec=0
+UMask=0077
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  if sudo test -f "$GW_UNIT" && sudo cmp -s "$gw_tmp" "$GW_UNIT"; then
+    info "Unidade do portão já está atualizada."
+  else
+    run sudo install -m 644 -o root -g root "$gw_tmp" "$GW_UNIT"
+    run sudo systemctl daemon-reload
+  fi
+  run sudo systemctl enable --quiet "$GW_SERVICO"
+
+  info "Para LIGAR depois, nesta ordem (veja README, seção VPN e portão de API):"
   info "  1. Console da Oracle: libere UDP 443 na Security List da VCN."
   info "  2. sudo ufw allow 443/udp comment 'WireGuard'"
-  info "  3. sudo systemctl enable --now wg-quick@wg0"
+  info "  3. sudo ufw allow in on wg0 to any port 11435 proto tcp comment 'Fortaleza gateway (so VPN)'"
+  info "  4. sudo systemctl enable --now wg-quick@wg0"
+  info "  5. .venv/bin/python gateway.py gen-token NOME_DO_APP   (depois: sudo systemctl restart ${GW_SERVICO})"
 fi
 
 # ---------------------------------------------------------------------------

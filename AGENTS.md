@@ -11,6 +11,7 @@ Quem decide é o **Robert**. Na dúvida, pare e pergunte a ele.
 2. **Só execute o que foi verificado.** Antes de qualquer plano, rode
    `scripts/verificar_e_atualizar.sh`. Se ele disser **PARADO**, não execute nada: avise o Robert.
 3. **Nada escuta em `0.0.0.0`.** Todo serviço novo faz bind em `127.0.0.1`.
+   Única exceção: o portão de API (`gateway.py`) escuta só no IP da VPN (`10.8.0.1`).
    Acesso de fora só pelo Tor (.onion) ou pela VPN.
 4. **Segredo não aparece.** Nunca mostre, copie, registre ou mande pelo Telegram o conteúdo
    de `.env`, chaves, PIN, tokens ou o endereço `.onion`. Nunca escreva segredo em arquivo do Git.
@@ -55,7 +56,8 @@ Os planos ficam em `planos/AAAA-MM-DD-nome.md` (modelo em `planos/README.md`).
 
 - Definir ou trocar o PIN do portal (`server.py set-pin`): o Robert faz pelo SSH, porque o PIN
   passaria pelo chat e pelo modelo.
-- Gerar chaves privadas (Tor, WireGuard, SSH) para aparelhos do Robert.
+- Gerar chaves privadas (Tor, WireGuard, SSH) para aparelhos do Robert, nem criar ou ler tokens
+  do portão de API (`gateway.py gen-token`): o token aparece uma vez, na tela do Robert.
 - Ligar o modo Agente do portal (`FORTALEZA_AGENT_ENABLED=1`).
 - Abrir porta no firewall ou na Oracle, ou ligar a VPN.
 - Apagar arquivos fora de `/tmp` e da pasta do plano.
@@ -74,12 +76,14 @@ Os planos ficam em `planos/AAAA-MM-DD-nome.md` (modelo em `planos/README.md`).
 | Caminho | Para quê |
 |---|---|
 | `server.py`, `index.html` | Portal web (127.0.0.1:8080) |
+| `gateway.py` | Portão de API dos modelos (10.8.0.1:11435, só pela VPN) |
 | `setup_fortaleza.sh` | Instala/atualiza o portal, o Tor e (opcional) prepara a VPN |
 | `scripts/verificar_e_atualizar.sh` | Só puxa commits com assinatura confiável |
 | `scripts/checar_plano.sh` | Procura comandos perigosos num plano |
 | `scripts/onion_adicionar_cliente.sh` | Autoriza um aparelho no .onion |
 | `scripts/gerar_chave_onion.py` | Gera chave do Tor **no aparelho do Robert** |
 | `scripts/wg_adicionar_peer.sh` | Adiciona aparelho à VPN |
+| `scripts/teste_fumaca_llm.py` | Mede velocidade e formato de um modelo com o prompt real do roteirista |
 | `planos/` | Planos do Claude para o Hermes |
 | `relatorios/` | Relatórios do Hermes (locais, fora do Git) |
 | `docs/` | Princípios, decisões e a jornada |
