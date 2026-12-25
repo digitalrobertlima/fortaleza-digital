@@ -79,6 +79,12 @@ limpo; o setup inteiro em modo simulação; fotos de tela da interface no celula
 - Pedido novo: a IA precisa pesquisar dados reais na internet. Desenho: o código busca (APIs de dados e
   um buscador local), o modelo só lê e resume com fontes. Ficou para o próximo PR.
 
+## 19/12/2026 (23h) — Parar para conferir se o caminho vale a pena
+
+O Robert pediu para confrontar tudo com dados reais. Resultado em D13: a segurança está certa; o modelo da VPS
+não deve ser o escritor principal dos roteiros; o maior risco é a monetização do YouTube e a regra da CVM; a
+Oracle encolheu o plano gratuito. Nasceu a regra de trabalho: o Claude só chama o Robert para o que exige as mãos dele.
+
 ## Erros que cometemos (e corrigimos)
 
 - O Claude indicou `hermes config get model`, que não existe. O certo é `hermes config show`.
